@@ -1,0 +1,1593 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>skillhub</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: rgba(255, 255, 255, 0.9);
+      --panel-strong: #ffffff;
+      --line: #d9e0ea;
+      --line-strong: #b7c3d5;
+      --ink: #111827;
+      --muted: #5b6472;
+      --soft: #eef3f9;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.12);
+      --accent-2: #0f766e;
+      --ok: #16a34a;
+      --warn: #f59e0b;
+      --shadow: 0 20px 60px rgba(17, 24, 39, 0.08);
+      --radius: 22px;
+      --radius-sm: 14px;
+      --mono: "JetBrains Mono", "SFMono-Regular", "Menlo", monospace;
+      --sans: "IBM Plex Sans", "Avenir Next", "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: var(--sans);
+      background:
+        linear-gradient(180deg, rgba(79,70,229,0.07), transparent 28%),
+        radial-gradient(circle at top left, rgba(15,118,110,0.10), transparent 30%),
+        radial-gradient(circle at right 20%, rgba(79,70,229,0.08), transparent 24%),
+        var(--bg);
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.4;
+      background-image:
+        linear-gradient(to right, rgba(17,24,39,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17,24,39,0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font: inherit; }
+
+    .shell {
+      width: min(1240px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(14px);
+      background: rgba(245,247,251,0.82);
+      border-bottom: 1px solid rgba(183,195,213,0.45);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 76px;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand-led {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.72);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.9);
+      font: 500 12px var(--mono);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .brand-led::before {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--ok);
+      box-shadow: 0 0 18px rgba(22,163,74,0.6);
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+    }
+
+    .brand-title span:first-child {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .brand-title span:last-child::after {
+      content: "";
+      display: inline-block;
+      width: 10px;
+      height: 22px;
+      margin-left: 6px;
+      vertical-align: -4px;
+      background: rgba(79,70,229,0.55);
+      animation: blink 1.2s steps(1) infinite;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .menu-toggle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      background: rgba(255,255,255,0.82);
+      color: var(--ink);
+      cursor: pointer;
+      transition: 180ms ease;
+    }
+
+    .menu-toggle:hover {
+      border-color: rgba(79,70,229,0.4);
+      color: var(--accent);
+    }
+
+    .menu-toggle svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .mobile-nav-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 44;
+      display: none;
+      background: rgba(15,23,42,0.2);
+      backdrop-filter: blur(4px);
+    }
+
+    .mobile-nav-backdrop.open {
+      display: block;
+    }
+
+    .mobile-nav-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      display: grid;
+      gap: 10px;
+      padding: 86px 16px 18px;
+      border-bottom: 1px solid rgba(183,195,213,0.55);
+      background: rgba(245,247,251,0.97);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 48px rgba(15,23,42,0.12);
+      transform: translateY(calc(-100% - 24px));
+      transition: transform 220ms ease;
+    }
+
+    .mobile-nav-drawer.open {
+      transform: translateY(0);
+    }
+
+    .term-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.86);
+      font: 500 12px var(--mono);
+      color: var(--ink);
+      transition: 180ms ease;
+      cursor: pointer;
+    }
+
+    .term-link:hover {
+      border-color: rgba(79,70,229,0.5);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 22px rgba(79,70,229,0.10);
+    }
+
+    .term-link.primary {
+      border-color: rgba(79,70,229,0.45);
+      box-shadow: inset 0 0 0 1px rgba(79,70,229,0.08);
+    }
+
+    .term-link .prompt { color: var(--ok); }
+    .term-link .cmd { color: #2563eb; }
+    .term-link .flag { color: var(--accent); font-weight: 700; }
+
+    main {
+      padding: 36px 0 80px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+      gap: 24px;
+      align-items: stretch;
+      margin-bottom: 24px;
+    }
+
+    .panel {
+      position: relative;
+      border: 1px solid rgba(183,195,213,0.7);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+    }
+
+    .panel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(255,255,255,0.55), transparent 28%);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(183,195,213,0.5);
+      background: rgba(248,250,252,0.65);
+      font: 500 12px var(--mono);
+      color: var(--muted);
+    }
+
+    .window-dots {
+      display: inline-flex;
+      gap: 8px;
+    }
+
+    .window-dots i {
+      display: block;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--line-strong);
+    }
+
+    .window-dots i:nth-child(1) { background: #fb7185; }
+    .window-dots i:nth-child(2) { background: #fbbf24; }
+    .window-dots i:nth-child(3) { background: #34d399; }
+
+    .hero-copy {
+      padding: 28px 28px 30px;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font: 700 11px var(--mono);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .hero-copy h1 {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: clamp(36px, 6vw, 64px);
+      line-height: 0.95;
+      letter-spacing: -0.05em;
+    }
+
+    .hero-copy h1 span {
+      color: var(--accent);
+    }
+
+    .hero-copy p {
+      margin: 18px 0 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.7;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 26px;
+    }
+
+    .stat-box {
+      padding: 16px 16px 14px;
+      border: 1px solid rgba(183,195,213,0.55);
+      border-radius: 16px;
+      background: rgba(255,255,255,0.75);
+    }
+
+    .stat-box strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: clamp(22px, 4vw, 30px);
+      letter-spacing: -0.05em;
+    }
+
+    .stat-box span {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      font: 500 12px var(--mono);
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 24px;
+    }
+
+    .hero-actions a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.84);
+      font: 600 13px var(--mono);
+      transition: 180ms ease;
+    }
+
+    .hero-actions a:first-child {
+      border-color: rgba(79,70,229,0.4);
+      background: rgba(79,70,229,0.08);
+      color: var(--accent);
+    }
+
+    .hero-actions a:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px rgba(17,24,39,0.08);
+    }
+
+    .hero-side {
+      display: grid;
+      gap: 18px;
+    }
+
+    .terminal-card {
+      padding: 22px 22px 20px;
+    }
+
+    .terminal-card pre {
+      margin: 0;
+      white-space: pre-wrap;
+      color: var(--ink);
+      font: 500 13px/1.8 var(--mono);
+    }
+
+    .terminal-card .comment { color: var(--muted); }
+    .terminal-card .keyword { color: var(--accent); }
+    .terminal-card .value { color: var(--accent-2); }
+    .terminal-card .ok { color: var(--ok); }
+
+    .section {
+      margin-top: 22px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 14px;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font: 700 clamp(24px, 4vw, 34px)/1 var(--mono);
+      letter-spacing: -0.04em;
+    }
+
+    .section-header p {
+      margin: 0;
+      max-width: 680px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .market-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(220px, 0.9fr);
+      gap: 12px;
+      padding: 18px;
+      align-items: end;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font: 600 11px var(--mono);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      min-height: 50px;
+      border-radius: 15px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.88);
+      color: var(--ink);
+      padding: 0 14px;
+      outline: none;
+      transition: 160ms ease;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: rgba(79,70,229,0.55);
+      box-shadow: 0 0 0 4px rgba(79,70,229,0.08);
+    }
+
+    .sort-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      min-height: 50px;
+      border-radius: 15px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.88);
+      flex-wrap: wrap;
+    }
+
+    .sort-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--muted);
+      font: 600 12px var(--mono);
+      cursor: pointer;
+      transition: 150ms ease;
+    }
+
+    .sort-tab:hover {
+      background: rgba(79,70,229,0.08);
+      color: var(--ink);
+    }
+
+    .sort-tab.active {
+      background: rgba(79,70,229,0.14);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(79,70,229,0.08);
+    }
+
+    .sort-tab svg {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      padding: 0 18px 18px;
+    }
+
+    .skill-card {
+      position: relative;
+      display: grid;
+      gap: 14px;
+      padding: 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(183,195,213,0.65);
+      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(247,250,252,0.86));
+      transition: 180ms ease;
+      cursor: pointer;
+    }
+
+    .skill-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(79,70,229,0.45);
+      box-shadow: 0 22px 34px rgba(17,24,39,0.08);
+    }
+
+    .skill-card header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .skill-card h3 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+    }
+
+    .skill-card .slug {
+      margin-top: 4px;
+      color: var(--muted);
+      font: 500 12px var(--mono);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--muted);
+      font: 600 11px var(--mono);
+      white-space: nowrap;
+    }
+
+    .badge.mode {
+      background: rgba(15,118,110,0.10);
+      color: var(--accent-2);
+    }
+
+    .skill-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+      min-height: 72px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(79,70,229,0.08);
+      color: var(--accent);
+      font: 600 11px var(--mono);
+    }
+
+    .skill-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--muted);
+      font: 500 11px var(--mono);
+    }
+
+    .skill-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ghost-btn,
+    .solid-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: 13px;
+      border: 1px solid var(--line);
+      font: 600 12px var(--mono);
+      cursor: pointer;
+      transition: 160ms ease;
+    }
+
+    .solid-btn {
+      border-color: transparent;
+      background: var(--accent);
+      color: white;
+    }
+
+    .ghost-btn {
+      background: white;
+      color: var(--ink);
+    }
+
+    .solid-btn:hover,
+    .ghost-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 22px rgba(17,24,39,0.08);
+    }
+
+    .ghost-btn.inline,
+    .solid-btn.inline {
+      min-height: 36px;
+      padding: 0 11px;
+      font-size: 11px;
+    }
+
+    .empty-state {
+      padding: 26px 18px 24px;
+      color: var(--muted);
+      font: 500 13px var(--mono);
+    }
+
+    .categories-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .category-card {
+      padding: 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(183,195,213,0.65);
+      background: linear-gradient(180deg, rgba(255,255,255,0.94), rgba(250,251,255,0.84));
+      cursor: pointer;
+      transition: 180ms ease;
+    }
+
+    .category-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(79,70,229,0.45);
+      box-shadow: 0 18px 28px rgba(17,24,39,0.07);
+    }
+
+    .category-card h3 {
+      margin: 0 0 8px;
+      font-family: var(--mono);
+      font-size: 16px;
+    }
+
+    .category-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .category-card .count {
+      margin-top: 14px;
+      color: var(--accent);
+      font: 700 12px var(--mono);
+    }
+
+    .commands-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .command-box {
+      padding: 0 0 18px;
+    }
+
+    .command-body {
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .command-body p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .code-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 12px;
+      border-radius: 14px;
+      background: #0f172a;
+      color: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .code-row code {
+      flex: 1;
+      overflow: auto;
+      white-space: nowrap;
+      font: 500 12px var(--mono);
+      scrollbar-width: none;
+    }
+
+    .code-row code::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cmd-prompt { color: #22c55e; }
+    .cmd-bin { color: #e2e8f0; }
+    .cmd-flag { color: #60a5fa; }
+    .cmd-arg { color: #fbbf24; }
+    .cmd-str { color: #c084fc; }
+    .cmd-path { color: #2dd4bf; }
+
+    .copy-btn {
+      border: 1px solid rgba(148,163,184,0.28);
+      background: rgba(255,255,255,0.08);
+      color: white;
+      border-radius: 11px;
+      min-height: 34px;
+      padding: 0 10px;
+      font: 600 11px var(--mono);
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255,255,255,0.15);
+    }
+
+    .detail-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.28);
+      backdrop-filter: blur(4px);
+      display: none;
+      z-index: 60;
+    }
+
+    .detail-backdrop.open {
+      display: block;
+    }
+
+    .detail-drawer {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      bottom: 18px;
+      width: min(520px, calc(100vw - 36px));
+      background: rgba(255,255,255,0.96);
+      border: 1px solid rgba(183,195,213,0.72);
+      box-shadow: 0 28px 80px rgba(15,23,42,0.20);
+      border-radius: 24px;
+      transform: translateX(calc(100% + 24px));
+      transition: transform 220ms ease;
+      z-index: 70;
+      overflow: auto;
+    }
+
+    .detail-drawer.open {
+      transform: translateX(0);
+    }
+
+    .detail-head {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px;
+      border-bottom: 1px solid rgba(183,195,213,0.55);
+      backdrop-filter: blur(14px);
+      background: rgba(255,255,255,0.92);
+    }
+
+    .detail-head h3 {
+      margin: 4px 0 0;
+      font-size: 24px;
+      line-height: 1.1;
+      letter-spacing: -0.04em;
+    }
+
+    .detail-body {
+      padding: 20px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .detail-block {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(183,195,213,0.55);
+      background: rgba(247,250,252,0.75);
+    }
+
+    .detail-block h4 {
+      margin: 0;
+      font: 700 13px var(--mono);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .detail-block p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .footer {
+      margin-top: 28px;
+      padding: 24px 0 12px;
+      color: var(--muted);
+      font: 500 12px var(--mono);
+      text-align: center;
+    }
+
+    .hide { display: none !important; }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    @media (max-width: 1080px) {
+      .hero-grid,
+      .commands-grid,
+      .categories-grid,
+      .skills-grid,
+      .market-controls {
+        grid-template-columns: 1fr;
+      }
+
+      .section-header {
+        align-items: start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 1090px) {
+      .nav { display: none; }
+
+      .menu-toggle { display: inline-flex; }
+    }
+
+    @media (max-width: 720px) {
+      .shell {
+        width: min(100% - 20px, 1240px);
+      }
+
+      .topbar-inner {
+        min-height: auto;
+        padding: 14px 0;
+        align-items: center;
+        flex-direction: row;
+      }
+
+      .brand {
+        flex-direction: row;
+        align-items: start;
+      }
+
+      .brand-led { display: none; }
+
+      .hero-copy,
+      .terminal-card,
+      .market-controls,
+      .detail-body,
+      .detail-head,
+      .command-body {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .hero-stats {
+        grid-template-columns: 1fr;
+      }
+
+      .skill-card {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand">
+        <div class="brand-led">ready · skill registry online</div>
+        <a href="/" class="brand-title" aria-label="skillhub homepage">
+          <span>~/</span><span>skillhub</span>
+        </a>
+      </div>
+      <nav class="nav">
+        <a href="#browse" class="term-link primary"><span class="prompt">$</span><span class="flag">ai</span><span>--search</span></a>
+        <a href="#categories" class="term-link"><span class="prompt">$</span><span class="cmd">cd</span><span>/categories</span></a>
+        <a href="#install" class="term-link"><span class="prompt">$</span><span class="cmd">man</span><span>install</span></a>
+        <a href="#upload" class="term-link"><span class="prompt">$</span><span class="cmd">push</span><span>upload</span></a>
+      </nav>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5h16"></path>
+          <path d="M4 12h16"></path>
+          <path d="M4 19h16"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+  <div id="mobile-nav-backdrop" class="mobile-nav-backdrop"></div>
+  <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-hidden="true">
+    <a href="#browse" class="term-link primary mobile-link"><span class="prompt">$</span><span class="flag">ai</span><span>--search</span></a>
+    <a href="#categories" class="term-link mobile-link"><span class="prompt">$</span><span class="cmd">cd</span><span>/categories</span></a>
+    <a href="#install" class="term-link mobile-link"><span class="prompt">$</span><span class="cmd">man</span><span>install</span></a>
+    <a href="#upload" class="term-link mobile-link"><span class="prompt">$</span><span class="cmd">push</span><span>upload</span></a>
+  </nav>
+
+  <main class="shell">
+    <section class="hero-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <span class="window-dots"><i></i><i></i><i></i></span>
+          <span>skillhub.home</span>
+        </div>
+        <div class="hero-copy">
+          <span class="hero-kicker">skillhub</span>
+          <h1># &gt; Explore <span>open</span> skills</h1>
+          <p>
+            Discover reusable skills from your own registry, install them with one CLI command,
+            filter by tags, and hand contributors a direct upload command instead of a back-office form.
+          </p>
+          <div class="hero-stats">
+            <div class="stat-box">
+              <strong id="stat-total">0</strong>
+              <span>registered skills</span>
+            </div>
+            <div class="stat-box">
+              <strong id="stat-tags">0</strong>
+              <span>active tags</span>
+            </div>
+            <div class="stat-box">
+              <strong id="stat-latest">-</strong>
+              <span>latest version</span>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <a href="#browse">Browse Skills</a>
+            <a href="#install">Install with CLI</a>
+            <a href="#upload">Upload Package</a>
+          </div>
+        </div>
+      </article>
+
+      <div class="hero-side">
+        <article class="panel">
+          <div class="panel-head">
+            <span class="window-dots"><i></i><i></i><i></i></span>
+            <span>// main.ts</span>
+          </div>
+          <div class="terminal-card">
+            <pre><span class="keyword">const</span> registry = {
+  <span class="value">name</span>: <span class="value">"skillhub"</span>,
+  <span class="value">api</span>: <span class="value">"/api/v1/skills"</span>,
+  <span class="value">storage</span>: <span class="ok">"zip packages ready"</span>,
+  <span class="value">modes</span>: [<span class="value">"generic"</span>, <span class="value">"openclaw"</span>]
+}
+
+<span class="comment">// search with keywords or tags</span>
+<span class="comment">// open a skill to copy install or upload commands</span></pre>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <span class="window-dots"><i></i><i></i><i></i></span>
+            <span>registry.health</span>
+          </div>
+          <div class="terminal-card">
+            <pre><span class="keyword">status</span>: <span id="health-status" class="ok">ready</span>
+db: <span id="health-db" class="value">checking...</span>
+redis: <span id="health-redis" class="value">checking...</span>
+storage: <span id="health-storage" class="value">checking...</span></pre>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="browse" class="section">
+      <div class="section-header">
+        <div>
+          <h2>## &gt; Browse Skills</h2>
+          <p>Search by keyword, narrow with tags, and sort the visible results without leaving the page.</p>
+        </div>
+      </div>
+      <article class="panel">
+        <form id="filter-form" class="market-controls">
+          <div class="field">
+            <label for="query">search</label>
+            <input id="query" name="query" placeholder="$ find prompt-wizard">
+          </div>
+          <div class="field">
+            <label>sort by</label>
+            <input id="sort" name="sort" type="hidden" value="recent">
+            <div class="sort-tabs" role="tablist" aria-label="Sort skills">
+              <button class="sort-tab active" type="button" role="tab" aria-selected="true" data-sort="recent">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v6l4 2"></path><circle cx="12" cy="12" r="10"></circle></svg>
+                <span>Recent</span>
+              </button>
+              <button class="sort-tab" type="button" role="tab" aria-selected="false" data-sort="name">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10"></path><path d="M4 12h16"></path><path d="M4 17h8"></path></svg>
+                <span>Name</span>
+              </button>
+              <button class="sort-tab" type="button" role="tab" aria-selected="false" data-sort="version">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5-5 5 5"></path><path d="M12 19V9"></path><path d="M5 5h14"></path></svg>
+                <span>Version</span>
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="tags">tags</label>
+            <input id="tags" name="tags" placeholder="prompt, ai, database">
+          </div>
+        </form>
+        <div id="skills-list" class="skills-grid"></div>
+        <div id="skills-empty" class="empty-state hide">No skills matched the current filters.</div>
+      </article>
+    </section>
+
+    <section id="categories" class="section">
+      <div class="section-header">
+        <div>
+          <h2>## &gt; Browse by Tag</h2>
+          <p>Tags act as lightweight categories. Click any tag cluster to immediately filter the skillhub registry.</p>
+        </div>
+      </div>
+      <div id="categories-grid" class="categories-grid"></div>
+    </section>
+
+    <section id="install" class="section">
+      <div class="section-header">
+        <div>
+          <h2>## &gt; Install Skills</h2>
+          <p>Use skillhub to discover skills, then run the CLI locally. Every card includes a copy-ready install command.</p>
+        </div>
+      </div>
+      <div class="commands-grid">
+        <article class="panel command-box">
+          <div class="panel-head">
+            <span class="window-dots"><i></i><i></i><i></i></span>
+            <span>install.sh</span>
+          </div>
+          <div class="command-body">
+            <p>Point the CLI at this registry and install any published skill package into your local skill directory.</p>
+            <div class="code-row">
+              <code id="search-command">skillhub search prompt --api-base-url http://127.0.0.1:8080</code>
+              <button class="copy-btn" data-copy-target="search-command" type="button">copy</button>
+            </div>
+            <div class="code-row">
+              <code id="install-command">skillhub install prompt-wizard --api-base-url http://127.0.0.1:8080</code>
+              <button class="copy-btn" data-copy-target="install-command" type="button">copy</button>
+            </div>
+          </div>
+        </article>
+
+        <article id="upload" class="panel command-box">
+          <div class="panel-head">
+            <span class="window-dots"><i></i><i></i><i></i></span>
+            <span>upload.sh</span>
+          </div>
+          <div class="command-body">
+            <p>Contributors can upload a zipped skill package directly. Keep `SKILL.md` at the root of the archive and pass tags alongside the version.</p>
+            <div class="code-row">
+              <code id="upload-command">curl -X POST http://127.0.0.1:8080/api/v1/skills/upload -F "version=1.0.0" -F "mode=generic" -F "tags[]=prompt" -F "file=@./skill.zip;type=application/zip"</code>
+              <button class="copy-btn" data-copy-target="upload-command" type="button">copy</button>
+            </div>
+            <div class="code-row">
+              <code id="download-command">curl -L http://127.0.0.1:8080/api/v1/skills/prompt-wizard/archive -o prompt-wizard.zip</code>
+              <button class="copy-btn" data-copy-target="download-command" type="button">copy</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer">
+      skillhub · embedded in Go · install and upload through open HTTP + CLI commands
+    </footer>
+  </main>
+
+  <div id="detail-backdrop" class="detail-backdrop"></div>
+  <aside id="detail-drawer" class="detail-drawer" aria-hidden="true">
+    <div class="detail-head">
+      <div>
+        <div id="detail-slug" class="badge">skill</div>
+        <h3 id="detail-title">Skill</h3>
+      </div>
+      <button id="detail-close" class="ghost-btn inline" type="button">close</button>
+    </div>
+    <div class="detail-body">
+      <section class="detail-block">
+        <h4>Description</h4>
+        <p id="detail-description"></p>
+      </section>
+      <section class="detail-block">
+        <h4>Metadata</h4>
+        <div id="detail-meta" class="skill-meta"></div>
+        <div id="detail-tags" class="chips"></div>
+      </section>
+      <section class="detail-block">
+        <h4>Install</h4>
+        <div class="code-row">
+          <code id="detail-install-command"></code>
+          <button class="copy-btn" data-copy-target="detail-install-command" type="button">copy</button>
+        </div>
+        <div class="code-row">
+          <code id="detail-search-command"></code>
+          <button class="copy-btn" data-copy-target="detail-search-command" type="button">copy</button>
+        </div>
+      </section>
+      <section class="detail-block">
+        <h4>Download</h4>
+        <div class="skill-actions">
+          <a id="detail-download-link" class="solid-btn" href="#" target="_blank" rel="noreferrer">download zip</a>
+          <a id="detail-manifest-link" class="ghost-btn" href="#" target="_blank" rel="noreferrer">manifest</a>
+        </div>
+      </section>
+      <section class="detail-block">
+        <h4>Upload Similar Package</h4>
+        <div class="code-row">
+          <code id="detail-upload-command"></code>
+          <button class="copy-btn" data-copy-target="detail-upload-command" type="button">copy</button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script>
+    const state = {
+      items: [],
+      filtered: [],
+      health: null,
+      selected: null
+    };
+
+    const refs = {
+      filterForm: document.getElementById("filter-form"),
+      menuToggle: document.getElementById("menu-toggle"),
+      mobileNavBackdrop: document.getElementById("mobile-nav-backdrop"),
+      mobileNavDrawer: document.getElementById("mobile-nav-drawer"),
+      skillsList: document.getElementById("skills-list"),
+      skillsEmpty: document.getElementById("skills-empty"),
+      categoriesGrid: document.getElementById("categories-grid"),
+      statTotal: document.getElementById("stat-total"),
+      statTags: document.getElementById("stat-tags"),
+      statLatest: document.getElementById("stat-latest"),
+      healthStatus: document.getElementById("health-status"),
+      healthDb: document.getElementById("health-db"),
+      healthRedis: document.getElementById("health-redis"),
+      healthStorage: document.getElementById("health-storage"),
+      detailBackdrop: document.getElementById("detail-backdrop"),
+      detailDrawer: document.getElementById("detail-drawer"),
+      detailClose: document.getElementById("detail-close"),
+      detailSlug: document.getElementById("detail-slug"),
+      detailTitle: document.getElementById("detail-title"),
+      detailDescription: document.getElementById("detail-description"),
+      detailMeta: document.getElementById("detail-meta"),
+      detailTags: document.getElementById("detail-tags"),
+      detailInstallCommand: document.getElementById("detail-install-command"),
+      detailSearchCommand: document.getElementById("detail-search-command"),
+      detailDownloadLink: document.getElementById("detail-download-link"),
+      detailManifestLink: document.getElementById("detail-manifest-link"),
+      detailUploadCommand: document.getElementById("detail-upload-command"),
+      searchCommand: document.getElementById("search-command"),
+      installCommand: document.getElementById("install-command"),
+      uploadCommand: document.getElementById("upload-command"),
+      downloadCommand: document.getElementById("download-command")
+    };
+
+    function commandMarkup(command) {
+      const tokens = String(command).match(/"[^"]*"|\S+/g) || [];
+      const html = ['<span class="cmd-prompt">$</span>'];
+      tokens.forEach((token, index) => {
+        let className = "cmd-bin";
+        if (token.startsWith("--") || token === "-X" || token === "-L" || token === "-F" || token === "-o") {
+          className = "cmd-flag";
+        } else if (token.startsWith('"') && token.endsWith('"')) {
+          className = "cmd-str";
+        } else if (token.includes("/") || token.startsWith("http://") || token.startsWith("https://") || token.startsWith("@")) {
+          className = "cmd-path";
+        } else if (/^(run|install|search|upgrade|list|self-upgrade|POST|GET|PUT|DELETE|copy)$/i.test(token)) {
+          className = "cmd-flag";
+        } else if (/^[a-z0-9][a-z0-9-]*$/i.test(token) && index > 0) {
+          className = "cmd-arg";
+        }
+        html.push(`<span class="${className}">${escapeHTML(token)}</span>`);
+      });
+      return html.join(" ");
+    }
+
+    function setCommand(id, command) {
+      const element = document.getElementById(id);
+      if (!element) {
+        return;
+      }
+      element.dataset.copyText = command;
+      element.innerHTML = commandMarkup(command);
+    }
+
+    function closeMobileNav() {
+      refs.mobileNavBackdrop.classList.remove("open");
+      refs.mobileNavDrawer.classList.remove("open");
+      refs.mobileNavDrawer.setAttribute("aria-hidden", "true");
+      refs.menuToggle.setAttribute("aria-expanded", "false");
+    }
+
+    function openMobileNav() {
+      refs.mobileNavBackdrop.classList.add("open");
+      refs.mobileNavDrawer.classList.add("open");
+      refs.mobileNavDrawer.setAttribute("aria-hidden", "false");
+      refs.menuToggle.setAttribute("aria-expanded", "true");
+    }
+
+    function toggleMobileNav() {
+      if (refs.mobileNavDrawer.classList.contains("open")) {
+        closeMobileNav();
+        return;
+      }
+      openMobileNav();
+    }
+
+    function setSort(sortValue) {
+      refs.filterForm.elements.sort.value = sortValue;
+      document.querySelectorAll(".sort-tab").forEach((button) => {
+        const active = button.dataset.sort === sortValue;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", active ? "true" : "false");
+      });
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function getTagQuery() {
+      const value = String(new FormData(refs.filterForm).get("tags") || "");
+      return value.split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
+    }
+
+    function sortItems(items, sortValue) {
+      const next = items.slice();
+      if (sortValue === "name") {
+        next.sort((a, b) => String(a.label || a.name).localeCompare(String(b.label || b.name)));
+        return next;
+      }
+      if (sortValue === "version") {
+        next.sort((a, b) => String(b.version || "").localeCompare(String(a.version || ""), undefined, { numeric: true }));
+        return next;
+      }
+      next.sort((a, b) => new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime());
+      return next;
+    }
+
+    function applyFilters() {
+      const form = new FormData(refs.filterForm);
+      const query = String(form.get("query") || "").trim().toLowerCase();
+      const tags = getTagQuery();
+      const sortValue = String(form.get("sort") || "recent");
+
+      const filtered = state.items.filter((item) => {
+        const haystack = [item.name, item.label, item.slug, item.description, ...(item.tags || [])]
+          .join(" ")
+          .toLowerCase();
+        if (query && !haystack.includes(query)) {
+          return false;
+        }
+        if (tags.length > 0) {
+          const current = new Set((item.tags || []).map((tag) => String(tag).toLowerCase()));
+          for (const tag of tags) {
+            if (!current.has(tag)) {
+              return false;
+            }
+          }
+        }
+        return true;
+      });
+
+      state.filtered = sortItems(filtered, sortValue);
+      renderSkills();
+      renderCategories();
+      syncCommandExamples();
+    }
+
+    function renderSkills() {
+      refs.skillsList.innerHTML = "";
+      refs.skillsEmpty.classList.toggle("hide", state.filtered.length > 0);
+      if (state.filtered.length === 0) {
+        return;
+      }
+
+      for (const skill of state.filtered) {
+        const card = document.createElement("article");
+        card.className = "skill-card";
+        card.innerHTML = `
+          <header>
+            <div>
+              <h3>${escapeHTML(skill.label || skill.name)}</h3>
+              <div class="slug">${escapeHTML(skill.slug)}</div>
+            </div>
+            <span class="badge mode">${escapeHTML(skill.mode || "generic")}</span>
+          </header>
+          <p>${escapeHTML(skill.description || "")}</p>
+          <div class="chips">
+            ${(skill.tags || []).map((tag) => `<span class="chip">${escapeHTML(tag)}</span>`).join("") || `<span class="chip">untagged</span>`}
+          </div>
+          <div class="skill-meta">
+            <span>version ${escapeHTML(skill.version || "-")}</span>
+            <span>updated ${escapeHTML(formatDate(skill.updated_at))}</span>
+          </div>
+          <div class="skill-actions">
+            <button class="solid-btn inline" type="button" data-open="${escapeHTML(skill.slug)}">open</button>
+            <a class="ghost-btn inline" href="/api/v1/skills/${encodeURIComponent(skill.slug)}/archive" target="_blank" rel="noreferrer">download</a>
+          </div>
+        `;
+        card.addEventListener("click", (event) => {
+          const openTarget = event.target.closest("[data-open]");
+          if (openTarget || event.target.closest(".skill-card")) {
+            openDetail(skill.slug);
+          }
+        });
+        refs.skillsList.appendChild(card);
+      }
+    }
+
+    function renderCategories() {
+      const counts = new Map();
+      for (const skill of state.filtered.length > 0 ? state.filtered : state.items) {
+        for (const tag of skill.tags || []) {
+          counts.set(tag, (counts.get(tag) || 0) + 1);
+        }
+      }
+      const categories = Array.from(counts.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 12);
+
+      refs.categoriesGrid.innerHTML = "";
+      if (categories.length === 0) {
+        const empty = document.createElement("article");
+        empty.className = "category-card";
+        empty.innerHTML = `<h3>untagged</h3><p>Publish skills with tags to build the category index.</p><div class="count">0 skills</div>`;
+        refs.categoriesGrid.appendChild(empty);
+        return;
+      }
+
+      for (const [tag, count] of categories) {
+        const card = document.createElement("article");
+        card.className = "category-card";
+        card.innerHTML = `
+          <h3>${escapeHTML(tag)}</h3>
+          <p>Filter skills tagged with <strong>${escapeHTML(tag)}</strong> and explore the matching installable packages.</p>
+          <div class="count">${count} skill${count > 1 ? "s" : ""}</div>
+        `;
+        card.addEventListener("click", () => {
+          refs.filterForm.elements.tags.value = tag;
+          applyFilters();
+          document.getElementById("browse").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        refs.categoriesGrid.appendChild(card);
+      }
+    }
+
+    function renderStats() {
+      const tags = new Set();
+      let latestVersion = "-";
+      for (const item of state.items) {
+        for (const tag of item.tags || []) {
+          tags.add(tag);
+        }
+        if (latestVersion === "-" || String(item.version || "").localeCompare(latestVersion, undefined, { numeric: true }) > 0) {
+          latestVersion = String(item.version || "-");
+        }
+      }
+      refs.statTotal.textContent = String(state.items.length);
+      refs.statTags.textContent = String(tags.size);
+      refs.statLatest.textContent = latestVersion;
+    }
+
+    function renderHealth() {
+      const health = state.health || {};
+      refs.healthStatus.textContent = health.status || "unknown";
+      refs.healthStatus.className = health.status === "ok" ? "ok" : "value";
+      refs.healthDb.textContent = health.db?.status || "unknown";
+      refs.healthRedis.textContent = health.redis?.status || "unknown";
+      refs.healthStorage.textContent = health.storage?.status || "unknown";
+    }
+
+    function syncCommandExamples() {
+      const top = state.filtered[0] || state.items[0];
+      if (!top) {
+        return;
+      }
+      const baseURL = window.location.origin;
+      setCommand("search-command", `skillhub search ${top.slug} --api-base-url ${baseURL}`);
+      setCommand("install-command", `skillhub install ${top.slug} --api-base-url ${baseURL}`);
+      setCommand("download-command", `curl -L ${baseURL}/api/v1/skills/${top.slug}/archive -o ${top.slug}.zip`);
+      const sampleTag = (top.tags || [])[0] || "example";
+      setCommand("upload-command", `curl -X POST ${baseURL}/api/v1/skills/upload -F "version=1.0.0" -F "mode=${top.mode || "generic"}" -F "tags[]=${sampleTag}" -F "file=@./skill.zip;type=application/zip"`);
+    }
+
+    function formatDate(value) {
+      if (!value) {
+        return "unknown";
+      }
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) {
+        return "unknown";
+      }
+      return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    }
+
+    function openDetail(slug) {
+      const skill = state.items.find((item) => item.slug === slug);
+      if (!skill) {
+        return;
+      }
+      state.selected = skill;
+      const baseURL = window.location.origin;
+      refs.detailSlug.textContent = skill.slug;
+      refs.detailTitle.textContent = skill.label || skill.name;
+      refs.detailDescription.textContent = skill.description || "";
+      refs.detailMeta.innerHTML = `
+        <span>version ${escapeHTML(skill.version || "-")}</span>
+        <span>mode ${escapeHTML(skill.mode || "generic")}</span>
+        <span>updated ${escapeHTML(formatDate(skill.updated_at))}</span>
+      `;
+      refs.detailTags.innerHTML = (skill.tags || []).map((tag) => `<span class="chip">${escapeHTML(tag)}</span>`).join("") || `<span class="chip">untagged</span>`;
+      setCommand("detail-install-command", `skillhub install ${skill.slug} --api-base-url ${baseURL}`);
+      setCommand("detail-search-command", `skillhub search ${skill.slug} --api-base-url ${baseURL}`);
+      setCommand("detail-upload-command", `curl -X POST ${baseURL}/api/v1/skills/upload -F "version=${skill.version || "1.0.0"}" -F "mode=${skill.mode || "generic"}" -F "tags[]=${(skill.tags || [])[0] || "example"}" -F "file=@./${skill.slug}.zip;type=application/zip"`);
+      refs.detailDownloadLink.href = `/api/v1/skills/${encodeURIComponent(skill.slug)}/archive`;
+      refs.detailManifestLink.href = `/api/v1/skills/${encodeURIComponent(skill.slug)}/manifest`;
+      refs.detailBackdrop.classList.add("open");
+      refs.detailDrawer.classList.add("open");
+      refs.detailDrawer.setAttribute("aria-hidden", "false");
+    }
+
+    function closeDetail() {
+      refs.detailBackdrop.classList.remove("open");
+      refs.detailDrawer.classList.remove("open");
+      refs.detailDrawer.setAttribute("aria-hidden", "true");
+      state.selected = null;
+    }
+
+    async function fetchJSON(url) {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`request failed: ${response.status}`);
+      }
+      return response.json();
+    }
+
+    async function loadMarket() {
+      const [health, list] = await Promise.all([
+        fetchJSON("/healthz"),
+        fetchJSON("/api/v1/skills?limit=100")
+      ]);
+      state.health = health;
+      state.items = Array.isArray(list.items) ? list.items : [];
+      renderHealth();
+      renderStats();
+      applyFilters();
+    }
+
+    refs.filterForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      applyFilters();
+    });
+
+    refs.filterForm.addEventListener("input", () => {
+      applyFilters();
+    });
+
+    refs.menuToggle.addEventListener("click", toggleMobileNav);
+    refs.mobileNavBackdrop.addEventListener("click", closeMobileNav);
+    refs.mobileNavDrawer.querySelectorAll(".mobile-link").forEach((link) => {
+      link.addEventListener("click", closeMobileNav);
+    });
+
+    document.querySelectorAll(".sort-tab").forEach((button) => {
+      button.addEventListener("click", () => {
+        setSort(button.dataset.sort || "recent");
+        applyFilters();
+      });
+    });
+
+    refs.detailBackdrop.addEventListener("click", closeDetail);
+    refs.detailClose.addEventListener("click", closeDetail);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeDetail();
+        closeMobileNav();
+      }
+    });
+
+    document.addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-copy-target]");
+      if (!button) {
+        return;
+      }
+      const target = document.getElementById(button.getAttribute("data-copy-target"));
+      if (!target) {
+        return;
+      }
+      const text = target.dataset.copyText || target.textContent || "";
+      try {
+        await navigator.clipboard.writeText(text);
+        const previous = button.textContent;
+        button.textContent = "copied";
+        setTimeout(() => { button.textContent = previous; }, 1200);
+      } catch (_err) {
+        button.textContent = "failed";
+        setTimeout(() => { button.textContent = "copy"; }, 1200);
+      }
+    });
+
+    loadMarket().catch((error) => {
+      refs.skillsList.innerHTML = `<article class="skill-card"><h3>skillhub unavailable</h3><p>${escapeHTML(error.message)}</p></article>`;
+      refs.skillsEmpty.classList.add("hide");
+      refs.healthStatus.textContent = "degraded";
+      refs.healthStatus.className = "value";
+    });
+
+    setSort("recent");
+  </script>
+</body>
+</html>

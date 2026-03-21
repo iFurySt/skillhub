@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - run: go build ./...
+
+  integration:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: postgres
+            compose_args: up --build -d app postgres redis minio
+            port: "8080"
+          - name: mysql
+            compose_args: --profile mysql up --build -d app-mysql mysql redis minio
+            port: "8081"
+          - name: sentinel
+            compose_args: --profile redis-sentinel up --build -d app-sentinel postgres redis-master redis-replica-1 redis-replica-2 redis-sentinel-1 redis-sentinel-2 redis-sentinel-3 minio
+            port: "8082"
+          - name: cluster
+            compose_args: --profile redis-cluster up --build -d app-cluster postgres redis-cluster minio
+            port: "8083"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: sudo apt-get update && sudo apt-get install -y jq zip curl
+      - run: docker compose ${{ matrix.compose_args }}
+      - run: BASE_URL=http://127.0.0.1:${{ matrix.port }} ./scripts/e2e.sh
+      - if: always()
+        run: docker compose --profile mysql --profile redis-sentinel --profile redis-cluster down -v
