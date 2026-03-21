@@ -4,10 +4,12 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STACK="${STACK:-postgres}"
 BASE_URL="${BASE_URL:-http://127.0.0.1:8080}"
+AUTH_TOKEN="${AUTH_TOKEN:-}"
 TMP_DIR="$(mktemp -d)"
 INSTALL_DIR="$TMP_DIR/install"
 CLI_BIN="$TMP_DIR/skillhub-cli"
 SELF_DIR="$TMP_DIR/self-upgrade"
+REGISTRY_CONFIG="$TMP_DIR/registries.json"
 export INSTALL_DIR
 
 cleanup() {
@@ -57,6 +59,15 @@ EOF
 upload_skill() {
   local version="$1"
   local zip_path="$2"
+  if [[ -n "$AUTH_TOKEN" ]]; then
+    curl -fsS -X POST -H "Authorization: Bearer $AUTH_TOKEN" "$BASE_URL/api/v1/skills/upload" \
+      -F "version=$version" \
+      -F "mode=generic" \
+      -F "tags[]=prompt" \
+      -F "tags[]=ai" \
+      -F "file=@$zip_path;type=application/zip" >/dev/null
+    return 0
+  fi
   curl -fsS -X POST "$BASE_URL/api/v1/skills/upload" \
     -F "version=$version" \
     -F "mode=generic" \
@@ -70,7 +81,11 @@ assert_json_field() {
   local expr="$2"
   local expected="$3"
   local actual
-  actual="$(curl -fsS "$url" | jq -r "$expr")"
+  if [[ -n "$AUTH_TOKEN" ]]; then
+    actual="$(curl -fsS -H "Authorization: Bearer $AUTH_TOKEN" "$url" | jq -r "$expr")"
+  else
+    actual="$(curl -fsS "$url" | jq -r "$expr")"
+  fi
   if [[ "$actual" != "$expected" ]]; then
     echo "assertion failed for $url $expr: expected=$expected actual=$actual" >&2
     return 1
@@ -88,15 +103,20 @@ assert_homepage() {
 }
 
 run_cli_flow() {
-  "$CLI_BIN" --api-base-url "$BASE_URL" search prompt --tag prompt | tee "$TMP_DIR/search.txt"
+  "$CLI_BIN" --registry-config "$REGISTRY_CONFIG" registry add e2e --api-base-url "$BASE_URL" --default >/dev/null
+  if [[ -n "$AUTH_TOKEN" ]]; then
+    printf '%s\n' "$AUTH_TOKEN" | "$CLI_BIN" --registry-config "$REGISTRY_CONFIG" registry login e2e --token-stdin >/dev/null
+  fi
+
+  "$CLI_BIN" --registry-config "$REGISTRY_CONFIG" --registry e2e search prompt --tag prompt | tee "$TMP_DIR/search.txt"
   grep -q "prompt-wizard" "$TMP_DIR/search.txt"
   grep -Eq "ai,prompt|prompt,ai" "$TMP_DIR/search.txt"
 
-  "$CLI_BIN" --api-base-url "$BASE_URL" --install-dir "$INSTALL_DIR" install prompt-wizard
+  "$CLI_BIN" --registry-config "$REGISTRY_CONFIG" --registry e2e --install-dir "$INSTALL_DIR" install prompt-wizard
   [[ -f "$INSTALL_DIR/prompt-wizard/SKILL.md" ]]
   [[ -f "$INSTALL_DIR/skillhub.lock.json" ]]
 
-  "$CLI_BIN" --api-base-url "$BASE_URL" --install-dir "$INSTALL_DIR" list --tag prompt | tee "$TMP_DIR/list.txt"
+  "$CLI_BIN" --registry-config "$REGISTRY_CONFIG" --registry e2e --install-dir "$INSTALL_DIR" list --tag prompt | tee "$TMP_DIR/list.txt"
   grep -q "提示词向导" "$TMP_DIR/list.txt"
 }
 
@@ -105,7 +125,7 @@ run_upgrade_flow() {
   make_skill_zip "1.1.0" "Updated instructions for v2." "$zip_v2"
   upload_skill "1.1.0" "$zip_v2"
 
-  "$CLI_BIN" --api-base-url "$BASE_URL" --install-dir "$INSTALL_DIR" upgrade prompt-wizard | tee "$TMP_DIR/upgrade.txt"
+  "$CLI_BIN" --registry-config "$REGISTRY_CONFIG" --registry e2e --install-dir "$INSTALL_DIR" upgrade prompt-wizard | tee "$TMP_DIR/upgrade.txt"
   grep -q "1.1.0" "$TMP_DIR/upgrade.txt"
   grep -q '"version": "1.1.0"' "$INSTALL_DIR/skillhub.lock.json"
 }

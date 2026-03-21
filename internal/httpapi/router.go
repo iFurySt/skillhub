@@ -18,10 +18,17 @@ var embeddedFiles embed.FS
 
 type Handler struct {
 	skills *service.SkillService
+	auth   AuthConfig
 }
 
-func NewRouter(skillService *service.SkillService) (*gin.Engine, error) {
-	handler := &Handler{skills: skillService}
+type AuthConfig struct {
+	Enabled     bool
+	ReadTokens  []string
+	WriteTokens []string
+}
+
+func NewRouter(skillService *service.SkillService, auth AuthConfig) (*gin.Engine, error) {
+	handler := &Handler{skills: skillService, auth: auth}
 	router := gin.New()
 	router.Use(gin.Recovery(), gin.Logger())
 
@@ -40,16 +47,63 @@ func NewRouter(skillService *service.SkillService) (*gin.Engine, error) {
 	router.GET("/healthz", handler.healthz)
 
 	api := router.Group("/api/v1")
-	api.GET("/skills", handler.listSkills)
-	api.POST("/skills", handler.createSkill)
-	api.POST("/skills/upload", handler.uploadSkill)
-	api.GET("/skills/:slug", handler.getSkill)
-	api.PUT("/skills/:slug", handler.updateSkill)
-	api.DELETE("/skills/:slug", handler.deleteSkill)
-	api.GET("/skills/:slug/manifest", handler.getManifest)
-	api.GET("/skills/:slug/archive", handler.downloadArchive)
+	api.GET("/skills", handler.requireAuth("read"), handler.listSkills)
+	api.POST("/skills", handler.requireAuth("write"), handler.createSkill)
+	api.POST("/skills/upload", handler.requireAuth("write"), handler.uploadSkill)
+	api.GET("/skills/:slug", handler.requireAuth("read"), handler.getSkill)
+	api.PUT("/skills/:slug", handler.requireAuth("write"), handler.updateSkill)
+	api.DELETE("/skills/:slug", handler.requireAuth("write"), handler.deleteSkill)
+	api.GET("/skills/:slug/manifest", handler.requireAuth("read"), handler.getManifest)
+	api.GET("/skills/:slug/archive", handler.requireAuth("read"), handler.downloadArchive)
 
 	return router, nil
+}
+
+func (h *Handler) requireAuth(scope string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !h.auth.Enabled {
+			c.Next()
+			return
+		}
+		token := bearerToken(c.GetHeader("Authorization"))
+		if token == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "authorization required"})
+			return
+		}
+		if !containsToken(h.tokensForScope(scope), token) {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "invalid token"})
+			return
+		}
+		c.Next()
+	}
+}
+
+func (h *Handler) tokensForScope(scope string) []string {
+	if strings.EqualFold(scope, "write") {
+		return h.auth.WriteTokens
+	}
+	return h.auth.ReadTokens
+}
+
+func bearerToken(value string) string {
+	value = strings.TrimSpace(value)
+	if len(value) < 8 {
+		return ""
+	}
+	if !strings.EqualFold(value[:7], "bearer ") {
+		return ""
+	}
+	return strings.TrimSpace(value[7:])
+}
+
+func containsToken(items []string, target string) bool {
+	target = strings.TrimSpace(target)
+	for _, item := range items {
+		if strings.TrimSpace(item) == target {
+			return true
+		}
+	}
+	return false
 }
 
 func (h *Handler) listSkills(c *gin.Context) {

@@ -50,3 +50,24 @@ func TestLoadRedisSentinelConfig(t *testing.T) {
 		t.Fatalf("unexpected redis addrs: %+v", cfg.RedisAddrs)
 	}
 }
+
+func TestLoadAuthConfig(t *testing.T) {
+	t.Setenv("SKILLHUB_DB_DRIVER", "postgres")
+	t.Setenv("SKILLHUB_DB_DSN", "postgres://localhost/db")
+	t.Setenv("SKILLHUB_AUTH_ENABLED", "true")
+	t.Setenv("SKILLHUB_AUTH_READ_TOKENS", "read-a,read-b")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.AuthEnabled {
+		t.Fatal("expected auth enabled")
+	}
+	if len(cfg.AuthReadTokens) != 2 {
+		t.Fatalf("unexpected read tokens: %+v", cfg.AuthReadTokens)
+	}
+	if len(cfg.AuthWriteTokens) != 2 {
+		t.Fatalf("expected write tokens fallback: %+v", cfg.AuthWriteTokens)
+	}
+}

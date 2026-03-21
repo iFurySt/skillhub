@@ -16,12 +16,14 @@ import (
 
 type APIClient struct {
 	baseURL    string
+	token      string
 	httpClient *http.Client
 }
 
-func NewAPIClient(baseURL string) *APIClient {
+func NewAPIClient(baseURL, token string) *APIClient {
 	return &APIClient{
 		baseURL: strings.TrimRight(baseURL, "/"),
+		token:   strings.TrimSpace(token),
 		httpClient: &http.Client{
 			Timeout: 30 * time.Second,
 		},
@@ -78,6 +80,9 @@ func (c *APIClient) doJSON(ctx context.Context, method, endpoint string, body an
 		return err
 	}
 	req.Header.Set("Accept", "application/json")
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

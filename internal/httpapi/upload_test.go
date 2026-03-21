@@ -51,7 +51,7 @@ func TestUploadSkillAndDownloadArchive(t *testing.T) {
 		nil,
 		"http://127.0.0.1:8080",
 		time.Minute,
-	))
+	), AuthConfig{})
 	if err != nil {
 		t.Fatal(err)
 	}

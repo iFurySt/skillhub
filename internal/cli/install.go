@@ -22,15 +22,20 @@ type Installer struct {
 	apiClient   *APIClient
 	httpClient  *http.Client
 	installRoot string
+	registryURL string
+	token       string
 }
 
-func NewInstaller(apiBaseURL, installRoot string) *Installer {
+func NewInstaller(apiBaseURL, installRoot, token string) *Installer {
+	apiBaseURL = strings.TrimRight(strings.TrimSpace(apiBaseURL), "/")
 	return &Installer{
-		apiClient: NewAPIClient(apiBaseURL),
+		apiClient: NewAPIClient(apiBaseURL, token),
 		httpClient: &http.Client{
 			Timeout: 60 * time.Second,
 		},
 		installRoot: installRoot,
+		registryURL: apiBaseURL,
+		token:       strings.TrimSpace(token),
 	}
 }
 
@@ -128,7 +133,7 @@ func (i *Installer) Upgrade(ctx context.Context, slug, mode string) ([]Installed
 		if err := json.Unmarshal(configData, &cfg); err != nil {
 			return nil, err
 		}
-		manifest, err := fetchManifest(ctx, cfg.UpdateURL)
+		manifest, err := i.fetchManifest(ctx, cfg.UpdateURL)
 		if err != nil {
 			return nil, err
 		}
@@ -194,12 +199,13 @@ func (i *Installer) List(mode string, tags []string) ([]InstalledSkill, error) {
 	return items, nil
 }
 
-func fetchManifest(ctx context.Context, manifestURL string) (domain.SkillManifest, error) {
+func (i *Installer) fetchManifest(ctx context.Context, manifestURL string) (domain.SkillManifest, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, manifestURL, nil)
 	if err != nil {
 		return domain.SkillManifest{}, err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	i.attachRegistryAuth(req)
+	resp, err := i.httpClient.Do(req)
 	if err != nil {
 		return domain.SkillManifest{}, err
 	}
@@ -237,6 +243,7 @@ func (i *Installer) downloadPackage(ctx context.Context, packageURL string) (str
 	if err != nil {
 		return "", "", err
 	}
+	i.attachRegistryAuth(req)
 	resp, err := i.httpClient.Do(req)
 	if err != nil {
 		return "", "", err
@@ -350,6 +357,28 @@ func ResolveURL(baseURL, rel string) string {
 	}
 	joined := base.ResolveReference(&url.URL{Path: rel})
 	return joined.String()
+}
+
+func (i *Installer) attachRegistryAuth(req *http.Request) {
+	if strings.TrimSpace(i.token) == "" {
+		return
+	}
+	if !sameHost(i.registryURL, req.URL.String()) {
+		return
+	}
+	req.Header.Set("Authorization", "Bearer "+i.token)
+}
+
+func sameHost(left, right string) bool {
+	leftURL, err := url.Parse(left)
+	if err != nil {
+		return false
+	}
+	rightURL, err := url.Parse(right)
+	if err != nil {
+		return false
+	}
+	return strings.EqualFold(leftURL.Host, rightURL.Host) && strings.EqualFold(leftURL.Scheme, rightURL.Scheme)
 }
 
 func normalizeInstalledTags(tags []string) []string {

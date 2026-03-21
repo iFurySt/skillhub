@@ -74,7 +74,7 @@ func (m *routerStore) DeleteBySlug(_ context.Context, slug string) error {
 }
 
 func TestRouterSkillCRUD(t *testing.T) {
-	router, err := NewRouter(service.NewSkillService(&routerStore{items: map[string]domain.Skill{}}, cache.NewNopCache(), nil, nil, "http://127.0.0.1:8080", time.Minute))
+	router, err := NewRouter(service.NewSkillService(&routerStore{items: map[string]domain.Skill{}}, cache.NewNopCache(), nil, nil, "http://127.0.0.1:8080", time.Minute), AuthConfig{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestRouterListSkillByTag(t *testing.T) {
 	router, err := NewRouter(service.NewSkillService(&routerStore{items: map[string]domain.Skill{
 		"prompt-wizard": {Slug: "prompt-wizard", Name: "prompt-wizard", Description: "Generate prompts", Version: "1.0.0", PackageURL: "x", UpdateManifestURL: "y", Mode: "generic", Tags: []string{"ai", "prompt"}},
 		"db-tuner":      {Slug: "db-tuner", Name: "db-tuner", Description: "Tune db", Version: "1.0.0", PackageURL: "x", UpdateManifestURL: "y", Mode: "generic", Tags: []string{"database", "ops"}},
-	}}, cache.NewNopCache(), nil, nil, "http://127.0.0.1:8080", time.Minute))
+	}}, cache.NewNopCache(), nil, nil, "http://127.0.0.1:8080", time.Minute), AuthConfig{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,6 +123,51 @@ func TestRouterListSkillByTag(t *testing.T) {
 	}
 	if len(result.Items) != 1 || result.Items[0].Slug != "prompt-wizard" {
 		t.Fatalf("unexpected result: %+v", result.Items)
+	}
+}
+
+func TestRouterAuth(t *testing.T) {
+	router, err := NewRouter(service.NewSkillService(&routerStore{items: map[string]domain.Skill{
+		"prompt-wizard": {Slug: "prompt-wizard", Name: "prompt-wizard", Description: "Generate prompts", Version: "1.0.0", PackageURL: "x", UpdateManifestURL: "y", Mode: "generic"},
+	}}, cache.NewNopCache(), nil, nil, "http://127.0.0.1:8080", time.Minute), AuthConfig{
+		Enabled:     true,
+		ReadTokens:  []string{"read-token"},
+		WriteTokens: []string{"write-token"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/skills", nil)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected unauthorized, got %d", rec.Code)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/skills", nil)
+	req.Header.Set("Authorization", "Bearer read-token")
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected authorized GET, got %d", rec.Code)
+	}
+
+	body, _ := json.Marshal(domain.SkillInput{
+		Name:              "Prompt Wizard",
+		Slug:              "prompt-wizard",
+		Description:       "Generate prompts",
+		Version:           "1.0.1",
+		PackageURL:        "https://example.com/prompt.zip",
+		UpdateManifestURL: "https://example.com/manifest.json",
+	})
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/skills", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer read-token")
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("expected forbidden write, got %d", rec.Code)
 	}
 }
 

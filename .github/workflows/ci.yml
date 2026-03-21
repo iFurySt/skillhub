@@ -32,7 +32,7 @@ jobs:
             compose_args: --profile redis-sentinel up --build -d app-sentinel postgres redis-master redis-replica-1 redis-replica-2 redis-sentinel-1 redis-sentinel-2 redis-sentinel-3 minio
             port: "8082"
           - name: cluster
-            compose_args: --profile redis-cluster up --build -d app-cluster postgres redis-cluster minio
+            compose_args: --profile redis-cluster up --build -d app-cluster postgres redis-cluster-node-1 redis-cluster-node-2 redis-cluster-node-3 redis-cluster-node-4 redis-cluster-node-5 redis-cluster-node-6 redis-cluster-init minio
             port: "8083"
     steps:
       - uses: actions/checkout@v4

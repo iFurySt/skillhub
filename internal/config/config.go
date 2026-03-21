@@ -15,6 +15,7 @@ type Config struct {
 	DBDriver         string
 	DBDSN            string
 	CLIAPIBaseURL    string
+	CLIRegistry      string
 	RedisEnabled     bool
 	RedisMode        string
 	RedisAddrs       []string
@@ -32,6 +33,9 @@ type Config struct {
 	StorageAccessKey string
 	StorageSecretKey string
 	StorageUseSSL    bool
+	AuthEnabled      bool
+	AuthReadTokens   []string
+	AuthWriteTokens  []string
 }
 
 func Load() (Config, error) {
@@ -44,6 +48,7 @@ func Load() (Config, error) {
 		DBDriver:         strings.ToLower(getEnv("SKILLHUB_DB_DRIVER", "")),
 		DBDSN:            getEnv("SKILLHUB_DB_DSN", ""),
 		CLIAPIBaseURL:    getEnv("SKILLHUB_CLI_API_BASE_URL", "http://127.0.0.1:8080"),
+		CLIRegistry:      strings.TrimSpace(getEnv("SKILLHUB_CLI_REGISTRY", "")),
 		RedisEnabled:     getEnvBool("SKILLHUB_REDIS_ENABLED", false),
 		RedisMode:        strings.ToLower(getEnv("SKILLHUB_REDIS_MODE", "single")),
 		RedisAddrs:       splitCSV(getEnv("SKILLHUB_REDIS_ADDRS", "127.0.0.1:6379")),
@@ -61,6 +66,9 @@ func Load() (Config, error) {
 		StorageAccessKey: getEnv("SKILLHUB_STORAGE_ACCESS_KEY", ""),
 		StorageSecretKey: getEnv("SKILLHUB_STORAGE_SECRET_KEY", ""),
 		StorageUseSSL:    getEnvBool("SKILLHUB_STORAGE_USE_SSL", false),
+		AuthEnabled:      getEnvBool("SKILLHUB_AUTH_ENABLED", false),
+		AuthReadTokens:   splitCSV(getEnv("SKILLHUB_AUTH_READ_TOKENS", "")),
+		AuthWriteTokens:  splitCSV(getEnv("SKILLHUB_AUTH_WRITE_TOKENS", "")),
 	}
 
 	if cfg.DBDriver == "" {
@@ -88,6 +96,17 @@ func Load() (Config, error) {
 	if cfg.StorageEnabled {
 		if cfg.StorageEndpoint == "" || cfg.StorageAccessKey == "" || cfg.StorageSecretKey == "" || cfg.StorageBucket == "" {
 			return Config{}, errors.New("storage endpoint, bucket, access key, and secret key are required when storage is enabled")
+		}
+	}
+	if cfg.AuthEnabled {
+		if len(cfg.AuthReadTokens) == 0 && len(cfg.AuthWriteTokens) == 0 {
+			return Config{}, errors.New("at least one of SKILLHUB_AUTH_READ_TOKENS or SKILLHUB_AUTH_WRITE_TOKENS is required when auth is enabled")
+		}
+		if len(cfg.AuthReadTokens) == 0 {
+			cfg.AuthReadTokens = append([]string(nil), cfg.AuthWriteTokens...)
+		}
+		if len(cfg.AuthWriteTokens) == 0 {
+			cfg.AuthWriteTokens = append([]string(nil), cfg.AuthReadTokens...)
 		}
 	}
 

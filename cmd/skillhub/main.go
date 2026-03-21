@@ -64,7 +64,11 @@ func main() {
 		sqlDB,
 		cfg.PublicBaseURL,
 		time.Duration(cfg.RedisTTLSeconds)*time.Second,
-	))
+	), httpapi.AuthConfig{
+		Enabled:     cfg.AuthEnabled,
+		ReadTokens:  append([]string(nil), cfg.AuthReadTokens...),
+		WriteTokens: append([]string(nil), cfg.AuthWriteTokens...),
+	})
 	if err != nil {
 		logger.Fatal("build router", zap.Error(err))
 	}

@@ -17,6 +17,7 @@ import (
 
 func TestInstallerInstallAndUpgrade(t *testing.T) {
 	installDir := t.TempDir()
+	const authToken = "secret-token"
 
 	zipV1 := createZip(t, map[string]string{"README.md": "v1"})
 	zipV2 := createZip(t, map[string]string{"README.md": "v2"})
@@ -25,6 +26,10 @@ func TestInstallerInstallAndUpgrade(t *testing.T) {
 
 	var baseURL string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("Authorization"); got != "Bearer "+authToken {
+			http.Error(w, "missing auth", http.StatusUnauthorized)
+			return
+		}
 		switch r.URL.Path {
 		case "/api/v1/skills/prompt-wizard":
 			_ = json.NewEncoder(w).Encode(domain.Skill{
@@ -60,7 +65,7 @@ func TestInstallerInstallAndUpgrade(t *testing.T) {
 	defer server.Close()
 	baseURL = server.URL
 
-	installer := NewInstaller(server.URL, installDir)
+	installer := NewInstaller(server.URL, installDir, authToken)
 	item, err := installer.Install(context.Background(), "prompt-wizard", "generic")
 	if err != nil {
 		t.Fatal(err)

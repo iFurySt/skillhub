@@ -940,7 +940,7 @@
   <header class="topbar">
     <div class="shell topbar-inner">
       <div class="brand">
-        <div class="brand-led">ready · skill registry online</div>
+        <div class="brand-led">ready · skillhub online</div>
         <a href="/" class="brand-title" aria-label="skillhub homepage">
           <span>~/</span><span>skillhub</span>
         </a>
@@ -979,7 +979,7 @@
           <span class="hero-kicker">skillhub</span>
           <h1># &gt; Explore <span>open</span> skills</h1>
           <p>
-            Discover reusable skills from your own registry, install them with one CLI command,
+            Discover reusable skills from your own skillhub, install them with one CLI command,
             filter by tags, and hand contributors a direct upload command instead of a back-office form.
           </p>
           <div class="hero-stats">
@@ -1011,7 +1011,7 @@
             <span>// main.ts</span>
           </div>
           <div class="terminal-card">
-            <pre><span class="keyword">const</span> registry = {
+            <pre><span class="keyword">const</span> skillhub = {
   <span class="value">name</span>: <span class="value">"skillhub"</span>,
   <span class="value">api</span>: <span class="value">"/api/v1/skills"</span>,
   <span class="value">storage</span>: <span class="ok">"zip packages ready"</span>,
@@ -1026,7 +1026,7 @@
         <article class="panel">
           <div class="panel-head">
             <span class="window-dots"><i></i><i></i><i></i></span>
-            <span>registry.health</span>
+            <span>skillhub.health</span>
           </div>
           <div class="terminal-card">
             <pre><span class="keyword">status</span>: <span id="health-status" class="ok">ready</span>
@@ -1083,7 +1083,7 @@ storage: <span id="health-storage" class="value">checking...</span></pre>
       <div class="section-header">
         <div>
           <h2>## &gt; Browse by Tag</h2>
-          <p>Tags act as lightweight categories. Click any tag cluster to immediately filter the skillhub registry.</p>
+          <p>Tags act as lightweight categories. Click any tag cluster to immediately filter skillhub.</p>
         </div>
       </div>
       <div id="categories-grid" class="categories-grid"></div>
@@ -1103,7 +1103,7 @@ storage: <span id="health-storage" class="value">checking...</span></pre>
             <span>install.sh</span>
           </div>
           <div class="command-body">
-            <p>Point the CLI at this registry and install any published skill package into your local skill directory.</p>
+            <p>Point the CLI at skillhub and install any published skill package into your local skill directory.</p>
             <div class="code-row">
               <code id="search-command">skillhub search prompt --api-base-url http://127.0.0.1:8080</code>
               <button class="copy-btn" data-copy-target="search-command" type="button">copy</button>
